@@ -1,0 +1,23 @@
+# A245569: verified finite range and a density bound
+
+[OEIS entry](https://oeis.org/A245569) · [LTS conjecture](https://lefttosolve.com/p/oeis-a245569) · [Existing reduction PR and reported 50,000-term kernel check](https://github.com/lefttosolve2/open-math-agents/pull/163089)
+
+The conjecture asks whether only finitely many n give a squarefree binomial coefficient C(2^n - 1,n). The exact independent modular sieve for 0 <= n <= 1,000,000 found exactly the 16 known values, all <= 57. Each rejection has two exact p-adic borrow indices for the same prime; the remaining 16 are checked by factoring each numerator and denominator factor separately. Runtime was approximately four seconds in the recorded check. This does not settle finiteness and is not Lean-checked. The open upstream reduction has related Kummer/LTE lemmas we should reuse with credit if appropriate, not duplicate.
+
+Run: `python lts_a245569_sieve.py 1000000` (SymPy for the short positive-case factor checks; sieve uses only the Python standard library).
+
+### Partial analytic result: density zero, not finiteness
+
+Kummer gives one unit of the 3-adic valuation whenever n mod 3^j exceeds (2^n - 1) mod 3^j. Fix a residue r in [0, 2*3^s), controlling n's parity and its first s ternary digits. The nine child residues mod 2*3^(s+2) are n = r + 2*3^s (u+3v), with u,v = 0,1,2. Cubing induction, starting at 4, gives 4^(3^s) = 1 + 3^(s+1) modulo 3^(s+2). Therefore 2^n - 1 = 2^r - 1 + 2^r*u*3^(s+1) modulo 3^(s+2); the upper digit of 2^n - 1 cycles over 0,1,2 with u and is unchanged by v. For each fixed u, varying v cycles the upper digit of n. Exactly three of the nine choices have strictly larger upper digit for n (two, one, zero according to the upper digit of 2^n - 1). Mark those; they give a borrow at j=s+2. Other choices can give additional borrows, which we ignore.
+
+Iterating for s=0,2,...,2K-2, a surviving n can have at most one marked branch, hence at most 2*(6^K + 3K*6^(K-1)) residues mod 2*9^K. For 9^K <= X < 9^(K+1), each residue occurs at most five times on [0,X]. The number of admissible n up to X is O(log X * X^(log_9 6)), with exponent about 0.8155. A sparse infinite set could still satisfy this bound. No priority claim is made.
+
+### Sharper one-digit accounting
+
+At a node fixing n modulo 2*3^j, the current digit m_j of m=2^n-1 is fixed. Choosing one of the three next digits of n permutes the next m digit, by the same congruence. Give state m_j a weight of 20, 36, or 45 for digits 0, 1, 2 respectively. A child is marked if the chosen current n digit is strictly larger than m_j. The unmarked children number 1, 2, or 3, with total next-state weight at most 45, 81, or 101, each at most 9/4 times the parent's weight. The marked children have weight at most 81, 45, or 0, uniformly at most 81/20 times the parent's weight. Both parity roots have total weight 56 and every leaf weight is at least 20. Following k single-digit steps with at most one mark gives at most (56/20)*(9/4)^k*(1+9k/5) admissible residues modulo 2*3^k, by summing the zero-mark path and one choice of marked step. Consequently the density bound improves to O(log X * X^(log_3(9/4))), with exponent about 0.7381. The exponent is below one, not a proof of finiteness. [Related primary literature on a different binomial sequence](https://arxiv.org/abs/2601.09510).
+
+A real limitation: for n=3^a, all 3-adic borrows vanish. The congruence above gives 4^(3^a)≡1 mod 3^(a+1), and 2^(3^a)≡−1 mod 3 implies 2^(3^a)≡−1 mod 3^(a+1) by factoring the difference of squares. Then m mod 3^(a+1)=3^(a+1)−2≥n, also valid at a=0. Earlier n remainders are zero and later m remainders are nondecreasing. Any finiteness argument must use more than this one prime.
+
+### Optimized weights and arbitrary valuation cap
+
+For the same base-3 state, use weights (1/lambda, 1/(lambda-1), 1), where lambda is the largest root of lambda^3 - 2lambda^2 - lambda + 1 = 0 (~2.24698). Unmarked children have total weight at most lambda times their parent; marked children at most C=lambda^2/(lambda-1). The former follows since their next m-digits are distinct, and take at most one, two, or all three of the largest weights. Thus the count of n<=X with 3-adic valuation at most a fixed r is O(X^(log_3 lambda)*(log X)^r). The exponent is about 0.736918. Integer weights [445,802,1000] and factor 200/89 (89 times sum of child weights <= 200 times parent weight for unmarked) give a Lean-friendly variant. No finite-set conclusion. A state-only analysis is sharp for arbitrary affine digit maps: slope 1 and intercepts +1/2 in state 0 and -1/2 in states 1 or 2 preserve the extremal child matrix, so improving it requires the actual exponentiation residues.
